@@ -26,6 +26,8 @@ from django.template import TemplateDoesNotExist
 from django.utils.deprecation import MiddlewareMixin
 from shibboleth.middleware import ShibbolethRemoteUserMiddleware
 
+from archivematica.search.service import SearchServiceError
+
 logger = logging.getLogger("archivematica.dashboard")
 
 
@@ -70,7 +72,7 @@ class ElasticsearchMiddleware(MiddlewareMixin):
     """
 
     EXCEPTIONS = (
-        elasticsearch.ElasticsearchException,
+        SearchServiceError,
         elasticsearch.ImproperlyConfigured,
     )
 

@@ -90,37 +90,44 @@ def test_purge_command_removes_all_packages(
 
 
 @pytest.mark.django_db
-@mock.patch("archivematica.search.client.create_indexes_if_needed")
-@mock.patch("archivematica.search.deleting.remove_backlog_transfer")
-@mock.patch("archivematica.search.deleting.remove_backlog_transfer_files")
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 def test_purge_command_removes_search_documents(
-    mock_remove_backlog_transfer_files,
-    mock_remove_backlog_transfer,
+    mock_transport,
     search_enabled,
     old_transfer,
 ):
+    delete_response = {"deleted": 1}
+    mock_transport.return_value = delete_response
+
     call_command("purge_transient_processing_data")
 
-    mock_remove_backlog_transfer.assert_called_once_with(mock.ANY, old_transfer.pk)
-    mock_remove_backlog_transfer_files.assert_called_once_with(
-        mock.ANY, old_transfer.pk
-    )
+    expected_calls = [
+        mock.call(
+            "POST",
+            "/transfers/_delete_by_query",
+            params={},
+            body={"query": {"term": {"uuid": str(old_transfer.pk)}}},
+        ),
+        mock.call(
+            "POST",
+            "/transferfiles/_delete_by_query",
+            params={},
+            body={"query": {"terms": {"sipuuid": [str(old_transfer.pk)]}}},
+        ),
+    ]
+    mock_transport.assert_has_calls(expected_calls, any_order=True)
 
 
-@mock.patch("archivematica.search.client.create_indexes_if_needed")
-@mock.patch("archivematica.search.deleting.remove_backlog_transfer")
-@mock.patch("archivematica.search.deleting.remove_backlog_transfer_files")
 @pytest.mark.django_db
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 def test_purge_command_keeps_search_documents(
-    mock_remove_backlog_transfer_files,
-    mock_remove_backlog_transfer,
+    mock_transport,
     search_enabled,
     old_transfer,
 ):
     call_command("purge_transient_processing_data", "--keep-searches")
 
-    mock_remove_backlog_transfer.assert_not_called()
-    mock_remove_backlog_transfer_files.assert_not_called()
+    mock_transport.assert_not_called()
 
 
 @pytest.mark.django_db

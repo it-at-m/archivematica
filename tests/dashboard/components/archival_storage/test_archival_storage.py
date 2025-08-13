@@ -31,7 +31,6 @@ from django.http import StreamingHttpResponse
 from django.test import TestCase
 from django.test.client import Client
 from django.urls import reverse
-from elasticsearch import Elasticsearch
 
 from archivematica.dashboard.components import helpers
 from archivematica.dashboard.components.archival_storage import atom
@@ -101,33 +100,34 @@ def get_streaming_response(streaming_content):
     return response_text
 
 
-@mock.patch("archivematica.search.client.get_client")
-@mock.patch(
-    "archivematica.search.querying.get_aip_data",
-    side_effect=IndexError(),
-)
-def test_get_mets_unknown_mets(get_aip_data, get_client, dashboard_uuid, admin_client):
+@mock.patch("elasticsearch.transport.Transport.perform_request")
+def test_get_mets_unknown_mets(perform_request, dashboard_uuid, admin_client):
+    perform_request.return_value = {"hits": {"total": 0}}
     response = admin_client.get(
         "/archival-storage/download/aip/11111111-1111-1111-1111-111111111111/mets_download/"
     )
     assert isinstance(response, HttpResponseNotFound)
 
 
-@mock.patch("archivematica.search.client.get_client")
-@mock.patch("archivematica.search.querying.get_aip_data")
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 @mock.patch(
     "archivematica.dashboard.components.helpers.stream_mets_from_storage_service"
 )
 def test_get_mets_known_mets(
     stream_mets_from_storage_service,
-    get_aip_data,
-    get_client,
+    perform_request,
     dashboard_uuid,
     admin_client,
     mets_hdr,
 ):
     sip_uuid = "22222222-2222-2222-2222-222222222222"
-    get_aip_data.return_value = {"_source": {"name": f"transfer-{sip_uuid}"}}
+
+    perform_request.return_value = {
+        "hits": {
+            "total": 1,
+            "hits": [{"_source": {"name": f"transfer-{sip_uuid}"}}],
+        }
+    }
     mock_response = StreamingHttpResponse(mets_hdr)
     mock_content_type = "application/xml"
     mock_content_disposition = f"attachment; filename=METS.{sip_uuid}.xml;"
@@ -143,7 +143,9 @@ def test_get_mets_known_mets(
     assert response.get(CONTENT_DISPOSITION) == mock_content_disposition
 
 
-@mock.patch("archivematica.search.client.get_client")
+@mock.patch(
+    "archivematica.dashboard.components.archival_storage.views.setup_search_service_from_conf"
+)
 @mock.patch("archivematica.archivematicaCommon.storageService.pointer_file_url")
 @mock.patch(
     "archivematica.dashboard.components.helpers.stream_file_from_storage_service"
@@ -151,7 +153,7 @@ def test_get_mets_known_mets(
 def test_get_pointer_unknown_pointer(
     stream_file_from_storage_service,
     pointer_file_url,
-    get_client,
+    mock_setup_client,
     dashboard_uuid,
     admin_client,
 ):
@@ -217,7 +219,9 @@ def test_search_rejects_unsupported_file_mime(dashboard_uuid, admin_client):
     assert response.content == b"Please use ?mimeType=text/csv"
 
 
-@mock.patch("archivematica.search.client.get_client")
+@mock.patch(
+    "archivematica.dashboard.components.archival_storage.views.setup_search_service_from_conf"
+)
 @mock.patch("elasticsearch.Elasticsearch.search")
 @mock.patch(
     "archivematica.dashboard.components.archival_storage.views.search_augment_aip_results",
@@ -259,7 +263,7 @@ def test_search_rejects_unsupported_file_mime(dashboard_uuid, admin_client):
 def test_search_as_csv(
     search_augment_aip_results,
     search,
-    get_client,
+    mock_setup_client,
     dashboard_uuid,
     admin_client,
     tmp_path,
@@ -271,6 +275,43 @@ def test_search_as_csv(
     that various headers are set as well as testing whether or not the
     data is returned correctly.
     """
+    # Configure the mock search service
+    from unittest.mock import Mock
+
+    mock_search_service = Mock()
+    mock_search_service.search_aip_files.return_value = {
+        "aggregations": {
+            "aip_uuids": {
+                "buckets": [
+                    {"key": "a341dbc0-9715-4806-8477-fb407b105a5e", "doc_count": 2},
+                    {"key": "22423d5c-f992-4979-9390-1cb61c87da14", "doc_count": 2},
+                ]
+            }
+        }
+    }
+    mock_search_service.search_aips.return_value = {
+        "hits": {
+            "hits": [
+                {
+                    "_source": {
+                        "uuid": "a341dbc0-9715-4806-8477-fb407b105a5e",
+                        "name": "tz",
+                        "size": 0.1910095214843750,  # Size in MB
+                    }
+                },
+                {
+                    "_source": {
+                        "uuid": "22423d5c-f992-4979-9390-1cb61c87da14",
+                        "name": "tz",
+                        "size": 0.14501953125000000,  # Size in MB
+                    }
+                },
+            ],
+            "total": 2,
+        }
+    }
+    mock_setup_client.return_value = mock_search_service
+
     REQUEST_PARAMS = {
         "requestFile": True,
         "mimeType": "text/csv",
@@ -300,18 +341,13 @@ def test_search_as_csv(
     )
 
 
-@mock.patch(
-    "archivematica.search.client.get_client",
-    return_value=Elasticsearch(),
-)
-@mock.patch("elasticsearch.Elasticsearch.search")
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 @mock.patch(
     "archivematica.dashboard.components.archival_storage.views.search_augment_aip_results"
 )
 def test_search_as_csv_invalid_route(
     search_augment_aip_results,
-    search,
-    get_client,
+    perform_request,
     dashboard_uuid,
     admin_client,
     tmp_path,
@@ -326,7 +362,7 @@ def test_search_as_csv_invalid_route(
     """
     MOCK_TOTAL = 10
     AUG_RESULTS = {"mock": "response"}
-    search.return_value = {
+    perform_request.return_value = {
         "hits": {"total": MOCK_TOTAL},
         "aggregations": {
             "aip_uuids": {"buckets": [{"key": "mocked", "doc_count": "mocked"}]}
@@ -395,15 +431,13 @@ class TestArchivalStorageDataTableState(TestCase):
         assert payload["message"] == "Setting not found"
 
 
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 @mock.patch("archivematica.dashboard.components.helpers.processing_config_path")
-@mock.patch("archivematica.search.client.get_client")
-@mock.patch("archivematica.search.querying.get_aip_data")
 @mock.patch("archivematica.dashboard.components.archival_storage.forms.get_atom_client")
 def test_view_aip_metadata_only_dip_upload_with_missing_description_slug(
     get_atom_client,
-    get_aip_data,
-    get_client,
     processing_config_path,
+    perform_request,
     dashboard_uuid,
     admin_client,
     tmpdir,
@@ -412,12 +446,21 @@ def test_view_aip_metadata_only_dip_upload_with_missing_description_slug(
     processing_config_path.return_value = str(processing_configurations_dir)
     sip_uuid = uuid.uuid4()
     file_path = tmpdir.mkdir("file")
-    get_aip_data.return_value = {
-        "_source": {
-            "name": f"transfer-{sip_uuid}",
-            "filePath": str(file_path),
+
+    perform_request.return_value = {
+        "hits": {
+            "total": 1,
+            "hits": [
+                {
+                    "_source": {
+                        "name": f"transfer-{sip_uuid}",
+                        "filePath": str(file_path),
+                    }
+                }
+            ],
         }
     }
+
     get_atom_client.return_value = mock.Mock(
         **{
             "find_parent_id_for_component.side_effect": CommunicationError(
@@ -436,7 +479,23 @@ def test_view_aip_metadata_only_dip_upload_with_missing_description_slug(
     )
 
 
-def test_create_aic_fails_if_query_is_not_passed(dashboard_uuid, admin_client):
+@mock.patch(
+    "archivematica.dashboard.components.archival_storage.views.setup_search_service_from_conf"
+)
+def test_create_aic_fails_if_query_is_not_passed(
+    mock_setup_search_service, dashboard_uuid, admin_client
+):
+    # Configure the mock search service
+    from unittest.mock import Mock
+
+    mock_search_service = Mock()
+    # Mock the methods that might be called by the execute view when following the redirect
+    mock_search_service.search_aips.return_value = {
+        "aggregations": {"total": {"value": 0}}
+    }
+    mock_search_service.count_aip_files.return_value = 0
+    mock_setup_search_service.return_value = mock_search_service
+
     params = {}
     response = admin_client.get(
         "{}?{}".format(
@@ -449,14 +508,28 @@ def test_create_aic_fails_if_query_is_not_passed(dashboard_uuid, admin_client):
     assert "Unable to create AIC: No AIPs selected" in response.content.decode()
 
 
-@mock.patch("archivematica.search.client.get_client")
+@mock.patch(
+    "archivematica.dashboard.components.archival_storage.views.setup_search_service_from_conf"
+)
 @mock.patch("archivematica.archivematicaCommon.databaseFunctions.createSIP")
 @mock.patch(
     "uuid.uuid4", return_value=uuid.UUID("1e23e6e2-02d7-4b2d-a648-caffa3b489f3")
 )
 def test_create_aic_creates_temporary_files(
-    uuid4, creat_sip, get_client, admin_client, settings, tmp_path, dashboard_uuid
+    uuid4,
+    creat_sip,
+    mock_setup_client,
+    admin_client,
+    settings,
+    tmp_path,
+    dashboard_uuid,
 ):
+    # Configure the mock search service
+    from unittest.mock import Mock
+
+    mock_search_service = Mock()
+    mock_setup_client.return_value = mock_search_service
+
     aipfiles_search_results = {
         "aggregations": {
             "aip_uuids": {
@@ -518,9 +591,9 @@ def test_create_aic_creates_temporary_files(
         "timed_out": False,
         "took": 4,
     }
-    get_client.return_value = mock.Mock(
-        **{"search.side_effect": [aipfiles_search_results, aip_search_results]}
-    )
+    mock_search_service.search_aip_files.side_effect = [aipfiles_search_results]
+    mock_search_service.search_aips.side_effect = [aip_search_results]
+    mock_setup_client.return_value = mock_search_service
     d = tmp_path / "test-aic"
     d.mkdir()
     (d / "tmp").mkdir()
@@ -557,21 +630,24 @@ def processing_configurations_dir(tmp_path):
     return result
 
 
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 @mock.patch("archivematica.dashboard.components.helpers.processing_config_path")
-@mock.patch(
-    "archivematica.search.querying.get_aip_data",
-    return_value={"_source": {"name": "My AIP", "filePath": "path"}},
-)
-@mock.patch("archivematica.search.client.get_client")
 def test_view_aip_reingest_form_displays_processing_configurations_choices(
-    get_client,
-    get_aip_data,
     processing_config_path,
+    perform_request,
     dashboard_uuid,
     admin_client,
     processing_configurations_dir,
 ):
     processing_config_path.return_value = str(processing_configurations_dir)
+
+    perform_request.return_value = {
+        "hits": {
+            "total": 1,
+            "hits": [{"_source": {"name": "My AIP", "filePath": "path"}}],
+        }
+    }
+
     response = admin_client.get(
         reverse("archival_storage:view_aip", args=[uuid.uuid4()])
     )
@@ -594,15 +670,13 @@ def test_view_aip_reingest_form_displays_processing_configurations_choices(
 @pytest.mark.parametrize(
     "error,message", [(False, "success!"), (True, "error!")], ids=["success", "error"]
 )
+@mock.patch("elasticsearch.transport.Transport.perform_request")
 @mock.patch("archivematica.dashboard.components.helpers.processing_config_path")
 @mock.patch("archivematica.archivematicaCommon.storageService.request_reingest")
-@mock.patch("archivematica.search.querying.get_aip_data")
-@mock.patch("archivematica.search.client.get_client")
 def test_view_aip_reingest_form_submits_reingest(
-    get_client,
-    get_aip_data,
     request_reingest,
     processing_config_path,
+    perform_request,
     error,
     message,
     dashboard_uuid,
@@ -612,6 +686,36 @@ def test_view_aip_reingest_form_submits_reingest(
     processing_config_path.return_value = str(processing_configurations_dir)
     request_reingest.return_value = {"error": error, "message": message}
     aip_uuid = str(uuid.uuid4())
+    perform_request.side_effect = [
+        {},  # indices.exists
+        {},  # indices.create
+        {},
+        {},
+        {},
+        {
+            "hits": {
+                "total": 1,
+                "hits": [
+                    {
+                        "_id": "doc123",
+                        "_source": {
+                            "uuid": aip_uuid,
+                            "name": "test-aip",
+                            "status": "UPLOADED",
+                            "size": 1024,
+                        },
+                    }
+                ],
+            }
+        },  # get_aip_data
+        {},  # indices.exist
+        {},  # indices.create
+        {},
+        {},
+        {},
+        {"aggregations": {"total": {"value": 1024}}},  # total_size_of_aips
+    ]
+
     reingest_type = "metadata"
     processing_config = "default"
 
