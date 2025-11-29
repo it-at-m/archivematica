@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from archivematica.dashboard.main.registry import TabRegistry
+
 
 def search_enabled(request):
     return {
@@ -10,3 +12,7 @@ def search_enabled(request):
 
 def auth_methods(request):
     return {"oidc_enabled": settings.OIDC_AUTHENTICATION}
+
+
+def dashboard_tabs(request):
+    return {"dashboard_tabs": TabRegistry.get_tabs(request)}

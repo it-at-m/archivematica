@@ -429,6 +429,7 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.contrib.messages.context_processors.messages",
                 "archivematica.dashboard.main.context_processors.search_enabled",
                 "archivematica.dashboard.main.context_processors.auth_methods",
+                "archivematica.dashboard.main.context_processors.dashboard_tabs",
             ],
             "debug": DEBUG,
         },

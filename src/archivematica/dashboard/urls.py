@@ -40,7 +40,6 @@ urlpatterns = [
         include("archivematica.dashboard.components.rights.transfer_urls"),
     ),
     path("transfer/", include("archivematica.dashboard.components.transfer.urls")),
-    path("appraisal/", include("archivematica.dashboard.components.appraisal.urls")),
     re_path(
         r"^ingest/(?P<uuid>" + settings.UUID_REGEX + ")/rights/",
         include("archivematica.dashboard.components.rights.ingest_urls"),
@@ -60,6 +59,10 @@ urlpatterns = [
     path("backlog/", include("archivematica.dashboard.components.backlog.urls")),
     path("", include("archivematica.dashboard.main.urls")),
 ]
+
+from archivematica.dashboard.main.registry import UrlRegistry
+
+urlpatterns += UrlRegistry.get_patterns()
 
 if settings.PROMETHEUS_ENABLED:
     # Include prometheus metrics at /metrics
