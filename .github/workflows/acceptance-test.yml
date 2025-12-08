@@ -55,6 +55,9 @@ jobs:
       - name: "Restart services"
         run: |
           make -C hack/ restart-am-services
+      - name: "Prune Docker builder"
+        run: |
+          docker builder prune --all --force
       - name: "Run AMAUAT tag"
         id: "amauat-run"
         run: |
