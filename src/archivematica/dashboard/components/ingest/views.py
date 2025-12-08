@@ -68,18 +68,6 @@ def _any_draggable(nodes):
     return False
 
 
-def _adjust_directories_draggability(nodes):
-    """Make directories not draggable only if all their children are not draggable."""
-    for node in nodes:
-        # Make directory nodes draggable by default
-        if "relative_path" not in node:
-            node["not_draggable"] = False
-        children = node.get("children", [])
-        if children:
-            node["not_draggable"] = not _any_draggable(children)
-            _adjust_directories_draggability(children)
-
-
 def ingest_grid(request):
     try:
         storage_service.get_location(purpose="BL")
@@ -499,111 +487,7 @@ def _es_results_to_directory_tree(path, return_list, not_draggable=False):
         )
 
 
-def _is_draggable(parts):
-    if parts[1] == "data":
-        # the transfer is a bag (contains a "data" directory)
-        if len(parts) > 2:
-            # check if the child of "data" is hidden
-            result = not _is_hidden(parts[2])
-        else:
-            # data is the final part and it's draggable
-            result = True
-    else:
-        # the transfer is not a bag
-        # check if the child of the transfer is hidden
-        result = not _is_hidden(parts[1])
-    return result
-
-
-def _es_results_to_appraisal_tab_format(
-    record, record_map, directory_list, not_draggable=False
-):
-    """
-    Given a set of records from Elasticsearch, produces a list of records suitable for use with the appraisal tab.
-    This function mutates a provided `directory_list`; it does not return a value.
-
-    Elasticsearch results index only files; directories are inferred by splitting the filename and generating directory entries for each presumed directory.
-
-    :param dict record: A record from Elasticsearch.
-        This must be in the new format defined for Archivematica 1.6.
-    :param dict record_map: A dictionary to be used to track created directory objects.
-        This ensures that duplicate directories aren't created when processing multiple files.
-    :param dict directory_list: A list of top-level directories to return in the results.
-        This only contains directories which are not themselves contained within any other directories, e.g. transfers.
-        This will be appended to by this function in lieu of returning a value.
-    :param bool not_draggable: This property determines whether or not a given file should be able to be dragged in the user interface; passing this will override the default logic for determining if a file is draggable.
-    """
-    dir, fn = record["relative_path"].rsplit("/", 1)
-
-    # Recursively create elements for this item's parent directory,
-    # if not already present in the record map
-    components = dir.split("/")
-    directories = []
-    while len(components) > 0:
-        directories.insert(0, "/".join(components))
-        components.pop(-1)
-
-    parent = None
-    for node in directories:
-        node_parts = node.split("/")
-        is_transfer = len(node_parts) == 1
-        draggable = not not_draggable and (
-            _is_draggable(node_parts) if not is_transfer else not not_draggable
-        )
-        if node not in record_map:
-            dir_record = {
-                "type": "transfer" if is_transfer else "directory",
-                # have to artificially create directory IDs, since we don't assign those
-                "id": str(uuid.uuid4()),
-                "title": b64encode_string(os.path.basename(node)),
-                "relative_path": b64encode_string(node),
-                "not_draggable": not draggable,
-                "object_count": 0,
-                "children": [],
-            }
-            record_map[node] = dir_record
-            # directory_list should consist only of top-level records
-            if is_transfer:
-                directory_list.append(dir_record)
-        else:
-            dir_record = record_map[node]
-
-        if parent is not None and dir_record not in parent["children"]:
-            parent["children"].append(dir_record)
-            parent["object_count"] += 1
-
-        parent = dir_record
-
-    dir_parts = dir.split("/")
-    draggable = not not_draggable and (
-        _is_draggable(dir_parts) if (len(dir_parts) > 1) else not not_draggable
-    )
-
-    child = {
-        "type": "file",
-        "id": record["fileuuid"],
-        "title": b64encode_string(fn),
-        "relative_path": b64encode_string(record["relative_path"]),
-        "size": record["size"],
-        "tags": record["tags"],
-        "bulk_extractor_reports": record["bulk_extractor_reports"],
-        "not_draggable": _is_hidden(fn) or not draggable,
-    }
-
-    if record["modification_date"]:
-        child["last_modified"] = record["modification_date"]
-
-    if record["format"]:
-        format = record["format"][0]  # TODO handle multiple format identifications
-        child["format"] = format["format"]
-        child["group"] = format["group"]
-        child["puid"] = format["puid"]
-
-    record_map[dir]["children"].append(child)
-    record_map[dir]["object_count"] += 1
-
-
-def transfer_backlog(request, ui):
+def transfer_backlog(request):
     """
     AJAX endpoint to query for and return transfer backlog items.
     """
@@ -657,7 +541,6 @@ def transfer_backlog(request, ui):
     #  },
     # ]
     return_list = []
-    directory_map = {}
     # _es_results_to_directory_tree requires that paths MUST be sorted
     results.sort(key=lambda x: x["relative_path"])
     for path in results:
@@ -667,20 +550,11 @@ def transfer_backlog(request, ui):
             original_path__endswith=path["relative_path"]
         ).exists():
             not_draggable = True
-        if ui == "legacy":
-            _es_results_to_directory_tree(
-                path["relative_path"], return_list, not_draggable=not_draggable
-            )
-        else:
-            _es_results_to_appraisal_tab_format(
-                path, directory_map, return_list, not_draggable=not_draggable
-            )
+        _es_results_to_directory_tree(
+            path["relative_path"], return_list, not_draggable=not_draggable
+        )
 
-    if ui == "legacy":
-        response = return_list
-    else:
-        _adjust_directories_draggability(return_list)
-        response = {"formats": [], "transfers": return_list}  # TODO populate this
+    response = return_list
 
     # return JSON response
     return helpers.json_response(response)
