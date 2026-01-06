@@ -53,49 +53,49 @@ PACKAGE_TYPE_STARTING_POINTS = {
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/standardTransfer"
         ),
         chain="6953950b-c101-4f4c-a0c3-0cd0684afe5e",
-        link="045c43ae-d6cf-44f7-97d6-c8a602748565",
+        link="8a34fd5c-2df7-4b69-a90e-7b974aec2cbe",
     ),
     "zipfile": StartingPoint(
         watched_dir=os.path.join(
             settings.WATCH_DIRECTORY, "activeTransfers/zippedDirectory"
         ),
         chain="f3caceff-5ad5-4bad-b98c-e73f8cd03450",
-        link="541f5994-73b0-45bb-9cb5-367c06a21be7",
+        link="eea6ea76-4371-447c-a6d7-a0aaffc9f9c2",
     ),
     "unzipped bag": StartingPoint(
         watched_dir=os.path.join(
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/baggitDirectory"
         ),
         chain="c75ef451-2040-4511-95ac-3baa0f019b48",
-        link="154dd501-a344-45a9-97e3-b30093da35f5",
+        link="04c32b42-5bca-4b5d-a0d7-407b5477c017",
     ),
     "zipped bag": StartingPoint(
         watched_dir=os.path.join(
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/baggitZippedDirectory"
         ),
         chain="167dc382-4ab1-4051-8e22-e7f1c1bf3e6f",
-        link="3229e01f-adf3-4294-85f7-4acb01b3fbcf",
+        link="d61b5879-40c6-4044-bd6b-a6cb5afc7773",
     ),
     "dspace": StartingPoint(
         watched_dir=os.path.join(
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/Dspace"
         ),
         chain="1cb2ef0e-afe8-45b5-8d8f-a1e120f06605",
-        link="bda96b35-48c7-44fc-9c9e-d7c5a05016c1",
+        link="34557d4a-cb0f-4024-bd66-577961186912",
     ),
     "maildir": StartingPoint(
         watched_dir=os.path.join(
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/maildir"
         ),
         chain="d381cf76-9313-415f-98a1-55c91e4d78e0",
-        link="da2d650e-8ce3-4b9a-ac97-8ca4744b019f",
+        link="2877ee89-b983-4da1-b3a3-91fd4f990d11",
     ),
     "TRIM": StartingPoint(
         watched_dir=os.path.join(
             _get_setting("WATCH_DIRECTORY"), "activeTransfers/TRIM"
         ),
         chain="e4a59e3e-3dba-4eb5-9cf1-c1fb3ae61fa9",
-        link="2483c25a-ade8-4566-a259-c6c37350d0d6",
+        link="15eb0138-8951-4434-9d21-d10eb6932a87",
     ),
     "dataverse": StartingPoint(
         watched_dir=os.path.join(
@@ -104,7 +104,7 @@ PACKAGE_TYPE_STARTING_POINTS = {
         # Approve Dataverse Transfer Chain
         chain="10c00bc8-8fc2-419f-b593-cf5518695186",
         # Chain link setting transfer-type: Dataverse
-        link="0af6b163-5455-4a76-978b-e35cc9ee445f",
+        link="23b384ba-8c2c-4ecc-8b5e-5160a33fe4a4",
     ),
 }
 
@@ -346,6 +346,14 @@ def create_package(
         processing_config = "default"
     transfer.set_processing_configuration(processing_config)
     transfer.update_active_agent(user_id)
+    transfer.currentlocation = path
+    transfer.save(update_fields=["currentlocation"])
+    models.UnitVariable.objects.create(
+        unituuid=transfer.pk,
+        unittype="Transfer",
+        variable="replacementDict",
+        variablevalue=json.dumps({r"%transferName%": name}),
+    )
     logger.debug("Transfer object created: %s", transfer.pk)
 
     # TODO: use tempfile.TemporaryDirectory as a context manager in Py3.
@@ -408,28 +416,6 @@ def _start_package_transfer_with_auto_approval(
     blocks until the process completes. It does not prompt the user to accept
     the transfer because we go directly into the next chain link.
     """
-    transfer_rel, filepath, path = _determine_transfer_paths(name, path, tmpdir)
-    logger.debug(
-        "Package %s: determined vars transfer_rel=%s, filepath=%s, path=%s",
-        transfer.pk,
-        transfer_rel,
-        filepath,
-        path,
-    )
-
-    logger.debug(
-        "Package %s: copying chosen contents from transfer sources (from=%s, to=%s)",
-        transfer.pk,
-        path,
-        transfer_rel,
-    )
-    _copy_from_transfer_sources([path], transfer_rel)
-
-    logger.debug("Package %s: moving package to processing directory", transfer.pk)
-    _move_to_internal_shared_dir(
-        filepath, _get_setting("PROCESSING_DIRECTORY"), transfer
-    )
-
     logger.debug("Package %s: starting workflow processing", transfer.pk)
     unit = Transfer(path, transfer.pk)
     job_chain = JobChain(

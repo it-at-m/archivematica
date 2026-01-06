@@ -81,7 +81,7 @@
         "no": "Godkjenn Dataverse-overføring",
         "pt_BR": "Aprovar transferência do Dataverse"
       },
-      "link_id": "fdb12ea6-22aa-46c8-a591-a2bcf5d42e5e"
+      "link_id": "23b384ba-8c2c-4ecc-8b5e-5160a33fe4a4"
     },
     "167dc382-4ab1-4051-8e22-e7f1c1bf3e6f": {
       "description": {
@@ -93,7 +93,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "3229e01f-adf3-4294-85f7-4acb01b3fbcf"
+      "link_id": "d61b5879-40c6-4044-bd6b-a6cb5afc7773"
     },
     "169a5448-c756-4705-a920-737de6b8d595": {
       "description": {
@@ -151,7 +151,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "0e1a8a6b-abcc-4ed6-b4fb-cbccfdc23ef5"
+      "link_id": "34557d4a-cb0f-4024-bd66-577961186912"
     },
     "1e0df175-d56d-450d-8bee-7df1dc7ae815": {
       "description": {
@@ -483,7 +483,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "b4567e89-9fea-4256-99f5-a88987026488"
+      "link_id": "8a34fd5c-2df7-4b69-a90e-7b974aec2cbe"
     },
     "697c0883-798d-4af7-b8b6-101c7f709cd5": {
       "description": {
@@ -794,7 +794,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "288b739d-40a1-4454-971b-812127a5e03d"
+      "link_id": "04c32b42-5bca-4b5d-a0d7-407b5477c017"
     },
     "c868840c-cf0b-49db-a684-af4248702954": {
       "description": {
@@ -840,7 +840,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "d3c75c96-f8c7-4674-af46-5bcce7b05f87"
+      "link_id": "2877ee89-b983-4da1-b3a3-91fd4f990d11"
     },
     "d9760427-b488-4381-832a-de10106de6fe": {
       "description": {
@@ -886,7 +886,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "f7488721-c936-42af-a767-2f0b39564a86"
+      "link_id": "15eb0138-8951-4434-9d21-d10eb6932a87"
     },
     "e600b56d-1a43-4031-9d7c-f64f123e5662": {
       "description": {
@@ -929,7 +929,7 @@
         "pt_BR": "Confirmar transferência",
         "sv": "Godkänn överföring"
       },
-      "link_id": "541f5994-73b0-45bb-9cb5-367c06a21be7"
+      "link_id": "eea6ea76-4371-447c-a6d7-a0aaffc9f9c2"
     },
     "f6df8882-d076-441e-bb00-2f58d5eda098": {
       "description": {
@@ -1343,6 +1343,34 @@
         "no": "Samsvarskontroller overføring",
         "pt_BR": "Verificar a conformidade da transferência",
         "sv": "Kontrollera överförings följsamhet"
+      }
+    },
+    "04c32b42-5bca-4b5d-a0d7-407b5477c017": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/baggitDirectory\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "288b739d-40a1-4454-971b-812127a5e03d"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "288b739d-40a1-4454-971b-812127a5e03d",
+      "group": {
+        "en": "Approve transfer",
+        "es": "Aprobar transferencia",
+        "fr": "Approuver le transfert",
+        "ja": "転送を承認",
+        "no": "Godkjenn overføring",
+        "pt_BR": "Confirmar transferência",
+        "sv": "Godkänn överföring"
       }
     },
     "087d27be-c719-47d8-9bbb-9a7d8b609c44": {
@@ -2227,6 +2255,31 @@
         "sv": "Normalisera"
       }
     },
+    "15eb0138-8951-4434-9d21-d10eb6932a87": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/TRIM\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "f7488721-c936-42af-a767-2f0b39564a86"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "f7488721-c936-42af-a767-2f0b39564a86",
+      "group": {
+        "en": "TRIM transfer",
+        "fr": "Transfert TRIM",
+        "no": "TRIM-overføring",
+        "pt_BR": "Transferência do TRIM "
+      }
+    },
     "16415d2f-5642-496d-a46d-00028ef6eb0a": {
       "config": {
         "@manager": "linkTaskManagerDirectories",
@@ -2949,6 +3002,32 @@
         "sv": "Extrahera paket"
       }
     },
+    "23b384ba-8c2c-4ecc-8b5e-5160a33fe4a4": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/dataverseTransfer\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "fdb12ea6-22aa-46c8-a591-a2bcf5d42e5e"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "fdb12ea6-22aa-46c8-a591-a2bcf5d42e5e",
+      "group": {
+        "en": "Verify transfer compliance",
+        "fr": "Vérifier la conformité du transfert",
+        "no": "Samsvarskontroller overføring",
+        "pt_BR": "Verificar a conformidade da transferência",
+        "sv": "Kontrollera överförings följsamhet"
+      }
+    },
     "246943e4-d203-48e1-ac84-4865520e7c30": {
       "config": {
         "@manager": "linkTaskManagerChoice",
@@ -3168,6 +3247,32 @@
         "no": "Normaliser",
         "pt_BR": "Normalizar",
         "sv": "Normalisera"
+      }
+    },
+    "2877ee89-b983-4da1-b3a3-91fd4f990d11": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/maildir\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "d3c75c96-f8c7-4674-af46-5bcce7b05f87"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "d3c75c96-f8c7-4674-af46-5bcce7b05f87",
+      "group": {
+        "en": "Rename with transfer UUID",
+        "fr": "Renommer avec l'UUID du transfert",
+        "no": "Døp om med overførings-UUID",
+        "pt_BR": "Renomear com transferência UUID",
+        "sv": "Byt namn med överförings UUID"
       }
     },
     "288b739d-40a1-4454-971b-812127a5e03d": {
@@ -3730,6 +3835,32 @@
         "no": "Prosesser innsendingsdokumentasjon",
         "pt_BR": "Processar documentação de submissão",
         "sv": "Bearbeta leveransdokumentation"
+      }
+    },
+    "34557d4a-cb0f-4024-bd66-577961186912": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/Dspace\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "0e1a8a6b-abcc-4ed6-b4fb-cbccfdc23ef5"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "0e1a8a6b-abcc-4ed6-b4fb-cbccfdc23ef5",
+      "group": {
+        "en": "Verify transfer compliance",
+        "fr": "Vérifier la conformité du transfert",
+        "no": "Samsvarskontroller overføring",
+        "pt_BR": "Verificar a conformidade da transferência",
+        "sv": "Kontrollera överförings följsamhet"
       }
     },
     "3467d003-1603-49e3-b085-e58aa693afed": {
@@ -7168,6 +7299,32 @@
         "sv": "Överföringsföljsamhetskontroll misslyckades"
       }
     },
+    "8a34fd5c-2df7-4b69-a90e-7b974aec2cbe": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/standardTransfer\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "b4567e89-9fea-4256-99f5-a88987026488"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "b4567e89-9fea-4256-99f5-a88987026488",
+      "group": {
+        "en": "Verify transfer compliance",
+        "fr": "Vérifier la conformité du transfert",
+        "no": "Samsvarskontroller overføring",
+        "pt_BR": "Verificar a conformidade da transferência",
+        "sv": "Kontrollera överförings följsamhet"
+      }
+    },
     "8ba83807-2832-4e41-843c-2e55ad10ea0b": {
       "config": {
         "@manager": "linkTaskManagerDirectories",
@@ -10031,6 +10188,34 @@
         "sv": "Lagra AIP"
       }
     },
+    "d61b5879-40c6-4044-bd6b-a6cb5afc7773": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/baggitZippedDirectory\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "3229e01f-adf3-4294-85f7-4acb01b3fbcf"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "3229e01f-adf3-4294-85f7-4acb01b3fbcf",
+      "group": {
+        "en": "Approve transfer",
+        "es": "Aprobar transferencia",
+        "fr": "Approuver le transfert",
+        "ja": "転送を承認",
+        "no": "Godkjenn overføring",
+        "pt_BR": "Confirmar transferência",
+        "sv": "Godkänn överföring"
+      }
+    },
     "d6f6f5db-4cc2-4652-9283-9ec6a6d181e5": {
       "config": {
         "@manager": "linkTaskManagerReplacementDicFromChoice",
@@ -10930,6 +11115,34 @@
         "no": "Prosesser metadatamappe",
         "pt_BR": "Processar diretório de metadados",
         "sv": "Bearbeta metadatamapp"
+      }
+    },
+    "eea6ea76-4371-447c-a6d7-a0aaffc9f9c2": {
+      "config": {
+        "@manager": "linkTaskManagerDirectories",
+        "@model": "StandardTaskConfig",
+        "arguments": "\"%transferDirectory%\" \"%transferName%\" \"%watchDirectoryPath%activeTransfers/zippedDirectory\" \"%sharedPath%\" \"%SIPUUID%\"",
+        "execute": "copyTransferFromSource_v0.0"
+      },
+      "description": {
+        "en": "Copy transfer from transfer source"
+      },
+      "exit_codes": {
+        "0": {
+          "job_status": "Completed successfully",
+          "link_id": "541f5994-73b0-45bb-9cb5-367c06a21be7"
+        }
+      },
+      "fallback_job_status": "Failed",
+      "fallback_link_id": "541f5994-73b0-45bb-9cb5-367c06a21be7",
+      "group": {
+        "en": "Approve transfer",
+        "es": "Aprobar transferencia",
+        "fr": "Approuver le transfert",
+        "ja": "転送を承認",
+        "no": "Godkjenn overføring",
+        "pt_BR": "Confirmar transferência",
+        "sv": "Godkänn överföring"
       }
     },
     "eeb23509-57e2-4529-8857-9d62525db048": {

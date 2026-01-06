@@ -80,6 +80,7 @@ createmets_v2.0 = create_mets_v2
 characterizefile_v0.0 = characterize_file
 copytransfersubmissiondocumentation_v0.0 = copy_transfer_submission_documentation
 copytransfersmetadataandlogs_v0.0 = copy_transfers_metadata_and_logs
+copytransferfromsource_v0.0 = copy_transfer_from_source
 compressaip_v0.0 = compress_aip
 archivematicasettransfertype_v0.0 = set_transfer_type
 checktransferdirectoryforobjects_v0.0 = check_transfer_directory_for_objects
